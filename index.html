@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Diary</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#16302b">
+<style>
+:root{
+  --cover:#16302b; --cover-2:#0f231f; --brass:#c19a4b; --brass-d:#8f6d28;
+  --paper:#eef0ea; --paper-line:#c9d3d6; --ink:#1d2a3a; --ink-soft:#52606f; --margin:#d98a8a;
+  --danger:#9b2c2c;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font-family:var(--serif);background:var(--cover);color:var(--ink);overflow:hidden}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.screen.on{display:flex}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+
+/* ---------- Lock ---------- */
+#lock{background:radial-gradient(circle at 50% 30%,#1f4038,var(--cover) 60%,var(--cover-2));align-items:center;justify-content:center;color:#e9e4d6;text-align:center;padding:24px}
+.ribbon{position:absolute;top:0;right:12%;width:34px;height:120px;background:var(--brass);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);box-shadow:0 0 0 1px var(--brass-d)}
+#lock h1{font-size:2rem;font-weight:600;margin:0 0 6px;letter-spacing:.02em}
+#lockMsg{margin:0 0 22px;min-height:1.4em;color:#c9d2cc}
+#dots{display:flex;gap:16px;justify-content:center;margin-bottom:26px}
+#dots span{width:16px;height:16px;border-radius:50%;border:2px solid var(--brass)}
+#dots span.on{background:var(--brass)}
+#dots.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px;justify-content:center}
+.pad button{height:76px;border-radius:50%;border:1.5px solid rgba(193,154,75,.55);background:rgba(255,255,255,.04);color:#f1ecde;font-size:1.7rem}
+.pad button:active{background:rgba(193,154,75,.3)}
+.pad .blank{visibility:hidden}
+
+/* ---------- Top bar ---------- */
+.bar{display:flex;align-items:center;gap:10px;padding:14px 16px;color:#efe9d8}
+.bar h2{flex:1;margin:0;font-size:1.35rem;font-weight:600}
+.bar button{background:none;border:1.5px solid rgba(193,154,75,.6);color:#efe9d8;border-radius:10px;padding:9px 14px;font-size:1rem}
+
+/* ---------- Page list ---------- */
+#list{background:var(--cover)}
+.sheet{flex:1;overflow:auto;background:var(--paper);border-radius:18px 18px 0 0;padding:14px 16px 100px;position:relative}
+.entry{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--paper-line);padding:14px 4px;color:var(--ink)}
+.entry .d{font-size:.9rem;color:var(--ink-soft)}
+.entry .t{font-size:1.2rem;font-weight:600;margin:2px 0}
+.entry .p{color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{text-align:center;color:var(--ink-soft);margin-top:18vh;padding:0 24px;line-height:1.6}
+#search{width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--paper-line);background:#fff;font:inherit;color:var(--ink);margin-bottom:6px}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--brass);color:#1b1608;border:0;border-radius:30px;padding:15px 22px;font-size:1.1rem;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+
+/* ---------- Editor ---------- */
+#editor{background:var(--cover)}
+.page{flex:1;display:flex;flex-direction:column;background:var(--paper);border-radius:18px 18px 0 0;overflow:hidden;position:relative}
+.page::before{content:"";position:absolute;left:46px;top:0;bottom:0;width:2px;background:var(--margin);opacity:.7;pointer-events:none}
+#when{padding:14px 16px 0 60px;color:var(--ink-soft);font-size:.95rem}
+#title{border:0;background:none;font:inherit;font-size:1.5rem;font-weight:600;color:var(--ink);padding:4px 16px 8px 60px;width:100%}
+#title::placeholder,#body::placeholder{color:#8b97a3}
+#body{flex:1;border:0;resize:none;background:
+  repeating-linear-gradient(to bottom,transparent 0,transparent 33px,var(--paper-line) 33px,var(--paper-line) 34px);
+  background-attachment:local;font:inherit;font-size:1.15rem;line-height:34px;color:var(--ink);padding:0 16px 120px 60px;width:100%}
+.tools{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--paper) 70%,transparent)}
+.tools .grow{flex:1;color:var(--ink-soft);font-size:.9rem}
+.mic{width:60px;height:60px;border-radius:50%;border:0;background:var(--cover);color:#f1ecde;font-size:1.5rem}
+.mic.rec{background:var(--danger);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(155,44,44,.18)}}
+.del{background:none;border:1.5px solid var(--danger);color:var(--danger);border-radius:10px;padding:10px 14px;font-size:1rem}
+@media (prefers-reduced-motion:reduce){.mic.rec,#dots.shake{animation:none}}
+</style>
+</head>
+<body>
+
+<!-- Lock screen -->
+<section id="lock" class="screen on" aria-label="Lock screen">
+  <div class="ribbon" aria-hidden="true"></div>
+  <h1>My Diary</h1>
+  <p id="lockMsg" aria-live="polite"></p>
+  <div id="dots" aria-hidden="true"></div>
+  <div class="pad" id="pad"></div>
+</section>
+
+<!-- Page list -->
+<section id="list" class="screen" aria-label="Diary pages">
+  <div class="bar">
+    <h2>My Diary</h2>
+    <button id="lockBtn">Lock</button>
+  </div>
+  <div class="sheet">
+    <input id="search" type="search" placeholder="Search your pages" aria-label="Search your pages">
+    <div id="entries"></div>
+  </div>
+  <button class="fab" id="newBtn">+ New page</button>
+</section>
+
+<!-- Editor -->
+<section id="editor" class="screen" aria-label="Write a page">
+  <div class="bar">
+    <button id="backBtn">Back</button>
+    <h2></h2>
+    <button id="saveBtn">Save</button>
+  </div>
+  <div class="page">
+    <div id="when"></div>
+    <input id="title" placeholder="Title (optional)" autocomplete="off">
+    <textarea id="body" placeholder="Dear diary…"></textarea>
+    <div class="tools">
+      <button class="del" id="delBtn" hidden>Delete page</button>
+      <span class="grow" id="status"></span>
+      <button class="mic" id="micBtn" aria-label="Write by voice">🎙</button>
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+  var $ = function(s){return document.querySelector(s)};
+
+  /* ---------- Safe storage (all data stays on this phone) ---------- */
+  var store = {
+    get:function(k,d){try{var v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+    set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){alert("Could not save. Your phone storage may be full or blocked.");return false}}
+  };
+
+  function show(id){
+    var s=document.querySelectorAll(".screen");
+    for(var i=0;i<s.length;i++) s[i].classList.remove("on");
+    $("#"+id).classList.add("on");
+  }
+
+  /* ---------- PIN lock ---------- */
+  var pin="", mode="", first="";
+  function hash(p){
+    var data=new TextEncoder().encode("my-diary-salt-"+p);
+    return crypto.subtle.digest("SHA-256",data).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf),function(b){return ("0"+b.toString(16)).slice(-2)}).join("");
+    });
+  }
+  function dots(){
+    var h="";for(var i=0;i<4;i++)h+='<span class="'+(i<pin.length?"on":"")+'"></span>';
+    $("#dots").innerHTML=h;
+  }
+  function msg(t){$("#lockMsg").textContent=t}
+  function setupLock(){
+    mode=store.get("pinHash",null)?"enter":"set";
+    pin="";first="";
+    msg(mode==="set"?"Create a 4-digit PIN. Only you will know it.":"Enter your PIN");
+    dots();
+  }
+  function buildPad(){
+    var keys=["1","2","3","4","5","6","7","8","9","","0","⌫"],h="";
+    keys.forEach(function(k){
+      h+= k===""?'<button class="blank" tabindex="-1" aria-hidden="true"></button>'
+        :'<button data-k="'+k+'" aria-label="'+(k==="⌫"?"Delete":k)+'">'+k+'</button>';
+    });
+    $("#pad").innerHTML=h;
+    $("#pad").addEventListener("click",function(e){
+      var b=e.target.closest("button[data-k]");if(!b)return;
+      var k=b.getAttribute("data-k");
+      if(k==="⌫"){pin=pin.slice(0,-1);dots();return}
+      if(pin.length>=4)return;
+      pin+=k;dots();
+      if(pin.length===4)submit();
+    });
+  }
+  function wrong(t){
+    msg(t);var d=$("#dots");d.classList.remove("shake");void d.offsetWidth;d.classList.add("shake");
+  }
+  function submit(){
+    hash(pin).then(function(h){
+      pin="";
+      if(mode==="set"){first=h;mode="confirm";msg("Type the same PIN again to confirm");dots();}
+      else if(mode==="confirm"){
+        if(h===first){store.set("pinHash",h);openList();}
+        else{mode="set";first="";wrong("The PINs did not match. Create your PIN again.");dots();}
+      } else {
+        if(h===store.get("pinHash",null)){openList();}
+        else{wrong("Wrong PIN. Try again.");dots();}
+      }
+    });
+  }
+
+  /* ---------- Page list ---------- */
+  function entries(){return store.get("entries",[])}
+  function fmt(iso){
+    var d=new Date(iso);
+    return d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" at "+
+           d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+  }
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  function renderList(){
+    var q=$("#search").value.trim().toLowerCase();
+    var all=entries().slice().sort(function(a,b){return b.date.localeCompare(a.date)});
+    var list=q?all.filter(function(e){return (e.title+" "+e.text).toLowerCase().indexOf(q)>-1}):all;
+    if(!list.length){
+      $("#entries").innerHTML='<div class="empty">'+(all.length?"No pages match your search.":"Your diary is empty.<br>Tap <b>+ New page</b> to write your first page.")+'</div>';
+      return;
+    }
+    $("#entries").innerHTML=list.map(function(e){
+      return '<button class="entry" data-id="'+e.id+'"><div class="d">'+esc(fmt(e.date))+'</div>'+
+        '<div class="t">'+esc(e.title||"Untitled page")+'</div>'+
+        '<div class="p">'+esc(e.text.replace(/\s+/g," ").slice(0,90))+'</div></button>';
+    }).join("");
+  }
+  function openList(){stopMic();$("#search").value="";renderList();show("list")}
+
+  /* ---------- Editor ---------- */
+  var current=null, isNew=false, dirty=false, timer=null;
+  function openEditor(id){
+    var e=id?entries().filter(function(x){return x.id===id})[0]:null;
+    isNew=!e;
+    current=e?JSON.parse(JSON.stringify(e)):{id:"e"+Date.now(),date:new Date().toISOString(),title:"",text:""};
+    $("#when").textContent=fmt(current.date);
+    $("#title").value=current.title;
+    $("#body").value=current.text;
+    $("#delBtn").hidden=isNew;
+    $("#status").textContent="";
+    dirty=false;
+    show("editor");
+    if(isNew)$("#body").focus();
+  }
+  function saveEntry(quiet){
+    current.title=$("#title").value.trim();
+    current.text=$("#body").value;
+    if(!current.title&&!current.text.trim()){return true}
+    var all=entries(),found=false;
+    for(var i=0;i<all.length;i++){if(all[i].id===current.id){all[i]=current;found=true}}
+    if(!found)all.push(current);
+    var ok=store.set("entries",all);
+    if(ok){dirty=false;isNew=false;$("#delBtn").hidden=false;if(quiet)$("#status").textContent="Saved"}
+    return ok;
+  }
+  function touch(){
+    dirty=true;$("#status").textContent="";
+    clearTimeout(timer);timer=setTimeout(function(){saveEntry(true)},1200);
+  }
+
+  /* ---------- Voice typing ---------- */
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition, rec=null, listening=false, base="";
+  function stopMic(){if(rec&&listening){try{rec.stop()}catch(e){}}}
+  function micUI(){
+    $("#micBtn").classList.toggle("rec",listening);
+    $("#micBtn").setAttribute("aria-label",listening?"Stop voice writing":"Write by voice");
+    if(listening)$("#status").textContent="Listening…";
+  }
+  function toggleMic(){
+    if(!SR){$("#status").textContent="Voice typing is not available here. Use the microphone key on your keyboard.";return}
+    if(listening){rec.stop();return}
+    rec=new SR();rec.lang="en-US";rec.continuous=true;rec.interimResults=true;
+    base=$("#body").value;
+    rec.onresult=function(e){
+      var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;
+      $("#body").value=base+(base&&!/\s$/.test(base)?" ":"")+t;
+      touch();
+    };
+    rec.onerror=function(e){
+      var m=e.error==="not-allowed"?"Microphone permission is off. Allow it in your browser settings."
+           :e.error==="no-speech"?"I did not hear anything. Try again."
+           :e.error==="network"?"Voice typing needs an internet connection."
+           :"Voice typing stopped.";
+      $("#status").textContent=m;
+    };
+    rec.onend=function(){listening=false;micUI();if($("#status").textContent==="Listening…")$("#status").textContent=""};
+    try{rec.start();listening=true;micUI()}catch(err){$("#status").textContent="Could not start the microphone."}
+  }
+
+  /* ---------- Wire up ---------- */
+  buildPad();setupLock();
+  $("#lockBtn").onclick=function(){setupLock();show("lock")};
+  $("#newBtn").onclick=function(){openEditor(null)};
+  $("#entries").addEventListener("click",function(e){
+    var b=e.target.closest(".entry");if(b)openEditor(b.getAttribute("data-id"));
+  });
+  $("#search").addEventListener("input",renderList);
+  $("#title").addEventListener("input",touch);
+  $("#body").addEventListener("input",touch);
+  $("#saveBtn").onclick=function(){stopMic();if(saveEntry(false))openList()};
+  $("#backBtn").onclick=function(){stopMic();if(dirty||isNew){if(!saveEntry(false))return}openList()};
+  $("#micBtn").onclick=toggleMic;
+  $("#delBtn").onclick=function(){
+    if(!confirm("Delete this page for good?"))return;
+    store.set("entries",entries().filter(function(x){return x.id!==current.id}));
+    openList();
+  };
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden&&$("#editor").classList.contains("on")){stopMic();saveEntry(true)}
+  });
+
+  if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+})();
+</script>
+</body>
+</html>
